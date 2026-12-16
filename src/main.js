@@ -36,9 +36,9 @@ async function ask(query,{demo=false}={}){
   const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,history:history.slice(-6)}),signal:AbortSignal.timeout(13000)});if(!res.ok)throw Error('AI unavailable');response=await res.json();if(typeof response.answer!=='string'||!response.answer.trim())throw Error('Empty response');
  }}catch{response=fallbackAnswer(query)}
  if(!demo&&response.source!=='DEMO'){history.push({role:'user',content:query},{role:'assistant',content:response.answer});history=history.slice(-6)}
- source.textContent=response.source==='DEMO'?'DEMO / LOCAL':response.source==='GEMINI'?'CLOUD / GEMINI':'CLOUD / AI';source.hidden=false;
+ source.textContent=response.source==='DEMO'?'DEMO / LOCAL':response.source==='GEMINI'?'CLOUD / GEMINI':response.source==='OPENAI_LUNA'?'CLOUD / LUNA':'CLOUD / AI';source.hidden=false;
  const match=PRODUCTS.find(p=>p.id===response.product)||matchProduct(query);if(match)showProduct(match.id);
- setMode('SPEAKING');showText(response.answer);try{await audio.speak(response.answer,lang,!demo&&response.source!=='DEMO')}finally{busy=false;hideText();setMode('STANDBY');followUpUntil=demo?0:Date.now()+9000;clearTimeout(followupTimer);followupTimer=setTimeout(()=>followUpUntil=0,9000);startRecognition()}
+ setMode('SPEAKING');showText(response.answer);try{await audio.speak(response.answer,lang,!demo&&response.source==='GEMINI')}finally{busy=false;hideText();setMode('STANDBY');followUpUntil=demo?0:Date.now()+9000;clearTimeout(followupTimer);followupTimer=setTimeout(()=>followUpUntil=0,9000);startRecognition()}
 }
 const demos=['Jarvis, perkenalkan diri kamu','Jarvis, jelaskan Smart Farming','Jarvis, apa itu Smart Energy Monitor?','Jarvis, jelaskan proyek Hallo Batam','Jarvis, explain the Internet of Things'];
 async function showcase(){if(!enabled)await init();if(busy)return;activate();await ask(parseWake(demos[demoIndex++%demos.length]).query,{demo:true})}
