@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="theme-color" content="#000000"/><meta name="description" content="J.A.R.V.I.S. — Spectral Sovereign, interactive voice-first 3D demonstrator."/><title>J.A.R.V.I.S. // Spectral Sovereign</title></head>
+<body>
+<main id="interface" data-mode="STANDBY">
+  <div id="stage" aria-hidden="true"><div id="fallback"><div class="fallback-orbit"></div><div class="fallback-orbit second"></div><div class="fallback-ghost"><i></i><i></i></div></div></div>
+  <div class="scanlines" aria-hidden="true"></div>
+  <header class="telemetry" aria-live="polite"><i></i><span id="mode">J.A.R.V.I.S. // STANDBY</span><span id="source" hidden></span></header>
+  <aside id="product" class="product" aria-live="polite" hidden><div class="product-code"></div><h1></h1><p></p><div class="tags"></div><small>DEMO / CONCEPT DATA</small></aside>
+  <div id="caption" role="status" aria-live="polite"><div id="speaker"></div><p id="subtitle"></p></div>
+  <button id="activate" aria-label="Aktifkan Jarvis dan izinkan mikrofon"><span class="gate-orbit"><span></span><span></span><b>J</b></span><span class="gate-title">SENTUH LAYAR UNTUK MENGAKTIFKAN</span><span class="gate-brand">J.A.R.V.I.S.</span><span class="gate-note">SPECTRAL SOVEREIGN // VOICE INTERFACE</span><span class="gate-help">Mikrofon opsional · Space untuk mode demo</span><span class="gate-help">Ucapan dikirim ke layanan pengenal suara/AI saat aktif.</span></button>
+  <div id="notice" role="status" hidden></div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body></html>

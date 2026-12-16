@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseWake,fallbackAnswer} from '../src/catalog.js';import handler from '../api/chat.js';
+test('wake word and simultaneous query',()=>{assert.deepEqual(parseWake('Jarvis, jelaskan smart farming'),{wake:true,query:'jelaskan smart farming'});assert.equal(parseWake('Jarvis').query,'');assert.equal(parseWake('jarfis hai').wake,true);assert.equal(parseWake('hello').wake,false)});
+test('fallback is honest and bilingual',()=>{assert.equal(fallbackAnswer('jelaskan smart farming').product,'smart-farming');assert.match(fallbackAnswer('explain quantum computing').answer,/cloud AI is not available/);assert.equal(fallbackAnswer('jelaskan apa saja').source,'DEMO')});
+function response(){return {result:null,setHeader(){},status(n){this.code=n;return this},json(j){this.result=j;return this}}}
+test('API validates request',async()=>{const r=response();await handler({method:'POST',headers:{host:'test'},body:{query:'  '}},r);assert.equal(r.code,400)});
+test('API demo mode without key',async()=>{const r=response();await handler({method:'POST',headers:{host:'test'},body:{query:'Smart Farming'}},r);assert.equal(r.code,200);assert.equal(r.result.product,'smart-farming')});
