@@ -22,3 +22,12 @@ test('Luna provider error does not retry or escalate model',async()=>{
  const originalFetch=globalThis.fetch,originalKey=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='test-only';let calls=0;
  try{globalThis.fetch=async()=>{calls++;return {ok:false,status:429}};const r=response();await handler({method:'POST',headers:{host:'test','x-forwarded-for':'luna-fail'},body:{query:'apa itu AI'}},r);assert.equal(r.result.source,'DEMO');assert.equal(calls,1)}finally{globalThis.fetch=originalFetch;if(originalKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=originalKey}
 });
+
+test('Gemini 3.5 Flash-Lite uses free-tier-capable text-only settings',async()=>{
+ const originalFetch=globalThis.fetch,originalKey=process.env.GEMINI_API_KEY,originalOpenAI=process.env.OPENAI_API_KEY,originalModel=process.env.GEMINI_MODEL;
+ process.env.GEMINI_API_KEY='test-only';delete process.env.OPENAI_API_KEY;delete process.env.GEMINI_MODEL;
+ try{let sent;globalThis.fetch=async(url,options)=>{sent={url,body:JSON.parse(options.body),headers:options.headers};return {ok:true,json:async()=>({candidates:[{content:{parts:[{thought:true,text:'hidden thought'},{text:'Siap, Sir.'}]}}]})}};
+ const r=response();await handler({method:'POST',headers:{host:'test','x-forwarded-for':'gemini-test'},body:{query:'Jelaskan sensor'}},r);
+ assert.equal(r.result.source,'GEMINI');assert.equal(r.result.answer,'Siap, Sir.');assert.match(sent.url,/gemini-3\.5-flash-lite:generateContent$/);assert.equal(sent.body.generationConfig.maxOutputTokens,180);assert.equal(sent.body.generationConfig.temperature,undefined);assert.equal(sent.body.tools,undefined);
+ }finally{globalThis.fetch=originalFetch;for(const [key,value] of [['GEMINI_API_KEY',originalKey],['OPENAI_API_KEY',originalOpenAI],['GEMINI_MODEL',originalModel]]){if(value===undefined)delete process.env[key];else process.env[key]=value}}
+});

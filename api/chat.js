@@ -40,10 +40,10 @@ export default async function handler(req,res){
    if(!result.ok){console.warn('Luna request returned status',result.status);throw Error('OpenAI unavailable')}
    answer=extractOpenAIText(await result.json());source='OPENAI_LUNA';
   }else if(process.env.GEMINI_API_KEY){
-   const model=process.env.GEMINI_MODEL||'gemini-2.5-flash-lite';
+   const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
    const contents=[...hist,{role:'user',content:query}].map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
-   const result=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents,generationConfig:{maxOutputTokens:220,temperature:.6}}),signal:AbortSignal.timeout(10500)});
-   if(!result.ok)throw Error('Gemini failed');const data=await result.json();answer=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');source='GEMINI';
+   const result=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents,generationConfig:{maxOutputTokens:180}}),signal:AbortSignal.timeout(10500)});
+   if(!result.ok){console.warn('Gemini request returned status',result.status);throw Error('Gemini unavailable')}const data=await result.json();answer=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text||'').join('');source='GEMINI';
   }else if(process.env.AI_GATEWAY_ENABLED==='1'&&(process.env.VERCEL_OIDC_TOKEN||process.env.AI_GATEWAY_API_KEY)){
    const result=await fetch('https://ai-gateway.vercel.sh/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN)},body:JSON.stringify({model:process.env.AI_GATEWAY_MODEL||'google/gemini-2.5-flash-lite',messages:[{role:'system',content:SYSTEM},...hist,{role:'user',content:query}],temperature:.6,max_tokens:220}),signal:AbortSignal.timeout(10500)});
    if(!result.ok)throw Error('Gateway failed');const data=await result.json();answer=data.choices?.[0]?.message?.content;source='GEMINI';

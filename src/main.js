@@ -5,16 +5,16 @@ import {PRODUCTS,matchProduct,isEnglish,parseWake,fallbackAnswer} from './catalo
 const $=id=>document.getElementById(id), ui=$('interface'),gate=$('activate'),status=$('mode'),source=$('source'),caption=$('caption'),product=$('product'),notice=$('notice');
 const audio=new VoiceAudio(),states={STANDBY:'J.A.R.V.I.S. // STANDBY',LISTENING:'J.A.R.V.I.S. // LISTENING...',THINKING:'J.A.R.V.I.S. // PROCESSING...',SPEAKING:'J.A.R.V.I.S. // VOCALIZING...'};
 let scene,mode='STANDBY',enabled=false,busy=false,recognition,recognizing=false,canListen=true,followUpUntil=0,hideTimer,noticeTimer,productTimer,restartTimer,followupTimer,history=[],demoIndex=0;
-let recognizerLang='id-ID';
+let recognizerLang='id-ID',voiceRequested=false;
 function setMode(value){mode=value;ui.dataset.mode=value;status.textContent=states[value];scene?.setMode(value);if(value==='STANDBY'){hideProduct();source.hidden=true}}
 function notify(text){notice.textContent=text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,4200)}
 function showText(text,who='J.A.R.V.I.S.'){clearTimeout(hideTimer);$('speaker').textContent=who;$('subtitle').textContent=text;caption.classList.add('visible')}
 function hideText(){clearTimeout(hideTimer);hideTimer=setTimeout(()=>caption.classList.remove('visible'),2000)}
 function showProduct(id){const p=PRODUCTS.find(x=>x.id===id);if(!p)return;clearTimeout(productTimer);product.querySelector('.product-code').textContent=p.code;product.querySelector('h1').textContent=p.name;product.querySelector('p').textContent=p.description;product.querySelector('.tags').replaceChildren(...p.tags.map(t=>{const s=document.createElement('span');s.textContent=t;return s}));product.hidden=false;requestAnimationFrame(()=>product.classList.add('visible'))}
 function hideProduct(){product.classList.remove('visible');clearTimeout(productTimer);productTimer=setTimeout(()=>product.hidden=true,400)}
-async function init(){if(enabled)return;enabled=true;gate.hidden=true;try{scene=createScene($('stage'),()=>audio.level());scene.setMode(mode)}catch(e){console.warn('WebGL fallback',e);$('fallback').classList.add('enabled');notify('WebGL tidak tersedia · visual fallback aktif.')}await audio.unlock().catch(()=>{});startRecognition()}
+async function init(listen=true){if(enabled)return;enabled=true;voiceRequested=listen;gate.hidden=true;try{scene=createScene($('stage'),()=>audio.level());scene.setMode(mode)}catch(e){console.warn('WebGL fallback',e);$('fallback').classList.add('enabled');notify('WebGL tidak tersedia · visual fallback aktif.')}await audio.unlock().catch(()=>{});startRecognition()}
 function stopRecognition(){clearTimeout(restartTimer);if(recognition&&recognizing){try{recognition.abort()}catch{}recognizing=false}}
-function startRecognition(){if(!enabled||busy||!canListen||recognizing||document.hidden)return;const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){canListen=false;notify('Pengenal suara tidak tersedia. Tekan Space / double-click untuk demo.');return}
+function startRecognition(){if(!enabled||!voiceRequested||busy||!canListen||recognizing||document.hidden)return;const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){canListen=false;notify('Pengenal suara tidak tersedia. Tekan Space / double-click untuk demo.');return}
  if(!recognition){recognition=new Speech();recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
  recognition.onstart=()=>{recognizing=true};
  recognition.onresult=e=>{const transcript=Array.from(e.results).slice(e.resultIndex).filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ').trim();if(transcript)handleTranscript(transcript)};
@@ -41,6 +41,6 @@ async function ask(query,{demo=false}={}){
  setMode('SPEAKING');showText(response.answer);try{await audio.speak(response.answer,lang,!demo&&response.source==='GEMINI')}finally{busy=false;hideText();setMode('STANDBY');followUpUntil=demo?0:Date.now()+9000;clearTimeout(followupTimer);followupTimer=setTimeout(()=>followUpUntil=0,9000);startRecognition()}
 }
 const demos=['Jarvis, perkenalkan diri kamu','Jarvis, jelaskan Smart Farming','Jarvis, apa itu Smart Energy Monitor?','Jarvis, jelaskan proyek Hallo Batam','Jarvis, explain the Internet of Things'];
-async function showcase(){if(!enabled)await init();if(busy)return;activate();await ask(parseWake(demos[demoIndex++%demos.length]).query,{demo:true})}
-gate.addEventListener('click',init);window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();showcase()}});
-$('stage').addEventListener('dblclick',showcase);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRecognition();else startRecognition()});window.addEventListener('pagehide',()=>{enabled=false;stopRecognition();audio.stop();scene?.dispose()});
+async function showcase(cloud=false){if(!enabled)await init(false);if(busy)return;activate();await ask(parseWake(demos[demoIndex++%demos.length]).query,{demo:!cloud})}
+gate.addEventListener('click',()=>init(true));window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();showcase(e.shiftKey)}});
+$('stage').addEventListener('dblclick',()=>showcase(false));document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRecognition();else startRecognition()});window.addEventListener('pagehide',()=>{enabled=false;stopRecognition();audio.stop();scene?.dispose()});
